@@ -1,0 +1,166 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:StartupJobs.App.ViewModels"
+        xmlns:asyncImageLoader="using:AsyncImageLoader"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1000" d:DesignHeight="650"
+        x:Class="StartupJobs.App.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="StartupJobs Wayback Scanner"
+        Width="1100" Height="700">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,*,Auto" Margin="12">
+
+        <!-- Search bar -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto,Auto" Margin="0,0,0,12">
+            <TextBox Grid.Column="0"
+                     Text="{Binding SearchKeywords}"
+                     PlaceholderText="Keywords, comma separated (e.g. .NET, C#)"
+                     IsEnabled="{Binding !IsScanning}" />
+            <Button Grid.Column="1" Margin="8,0,0,0"
+                    Content="Search"
+                    Command="{Binding SearchCommand}" />
+            <Button Grid.Column="2" Margin="8,0,0,0"
+                    Content="Cancel"
+                    Command="{Binding CancelSearchCommand}" />
+        </Grid>
+
+        <!-- Sidebar + detail -->
+        <Grid Grid.Row="1" ColumnDefinitions="280,Auto,*">
+
+            <Grid Grid.Column="0" RowDefinitions="Auto,Auto,Auto,*">
+                <TextBox Grid.Row="0"
+                         Text="{Binding CompanyFilterText}"
+                         PlaceholderText="Filter companies..."
+                         Margin="0,0,0,6" />
+
+                <ComboBox Grid.Row="1"
+                          ItemsSource="{Binding SortOptions}"
+                          SelectedItem="{Binding SelectedSortOption}"
+                          HorizontalAlignment="Stretch"
+                          Margin="0,0,0,6">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SortOption">
+                            <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+
+                <CheckBox Grid.Row="2" Content="Show disliked" IsChecked="{Binding ShowDisliked}" Margin="0,0,0,6" />
+
+                <ListBox Grid.Row="3"
+                         ItemsSource="{Binding DisplayedCompanies}"
+                         SelectedItem="{Binding SelectedCompany}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CompanyViewModel">
+                            <Border Padding="0,2">
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Border Grid.Column="0" Width="28" Height="28" CornerRadius="4"
+                                            ClipToBounds="True" Margin="0,0,6,0"
+                                            IsVisible="{Binding LogoUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                        <Image asyncImageLoader:ImageLoader.Source="{Binding LogoUrl}"
+                                               Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding DisplayName}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Grid.Column="2" Text="♥" Foreground="Crimson" FontSize="14"
+                                               VerticalAlignment="Center" Margin="6,0,0,0"
+                                               IsVisible="{Binding IsLiked}" />
+                                    <TextBlock Grid.Column="2" Text="✕" Foreground="Gray" FontSize="12"
+                                               VerticalAlignment="Center" Margin="6,0,0,0"
+                                               IsVisible="{Binding IsDisliked}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" Width="6" />
+
+            <Border Grid.Column="2" Padding="16" BorderThickness="1" BorderBrush="Gray"
+                    IsVisible="{Binding SelectedCompany, Converter={x:Static ObjectConverters.IsNotNull}}">
+                <ScrollViewer>
+                    <StackPanel DataContext="{Binding SelectedCompany}"
+                                x:DataType="vm:CompanyViewModel"
+                                Spacing="10">
+
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                            <Border Grid.Column="0" Width="56" Height="56" CornerRadius="6"
+                                    ClipToBounds="True" Margin="0,0,12,0"
+                                    IsVisible="{Binding LogoUrl, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                                <Image asyncImageLoader:ImageLoader.Source="{Binding LogoUrl}"
+                                       Stretch="UniformToFill" />
+                            </Border>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding DisplayName}"
+                                       FontSize="22" FontWeight="Bold" TextWrapping="Wrap"
+                                       VerticalAlignment="Center" />
+                            <ToggleButton Grid.Column="2" Content="👍 Like" Margin="0,0,6,0"
+                                          IsChecked="{Binding IsLiked}"
+                                          Command="{Binding ToggleLikeCommand}"
+                                          VerticalAlignment="Center" />
+                            <ToggleButton Grid.Column="3" Content="👎 Dislike"
+                                          IsChecked="{Binding IsDisliked}"
+                                          Command="{Binding ToggleDislikeCommand}"
+                                          VerticalAlignment="Center" />
+                        </Grid>
+
+                        <TextBlock Text="Loading company profile..." Opacity="0.7"
+                                   IsVisible="{Binding IsLoadingProfile}" />
+                        <TextBlock Text="{Binding ProfileError}" Foreground="OrangeRed" TextWrapping="Wrap"
+                                   IsVisible="{Binding ProfileError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap"
+                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+                        <ItemsControl ItemsSource="{Binding ImageUrls}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="x:String">
+                                    <Image Width="160" Height="120" Stretch="UniformToFill" Margin="0,0,8,8"
+                                           asyncImageLoader:ImageLoader.Source="{Binding}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <TextBlock Text="Positions found" FontWeight="Bold" Margin="0,8,0,0" />
+                        <ItemsControl ItemsSource="{Binding Postings}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:JobPostingViewModel">
+                                    <Border BorderBrush="#33808080" BorderThickness="0,0,0,1" Padding="0,6">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <TextBlock Grid.Column="0" Text="{Binding PositionTitle}"
+                                                       FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding FirstSeenAt, StringFormat='{}{0:d}'}"
+                                                       Opacity="0.7" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+
+        </Grid>
+
+        <!-- Status bar -->
+        <TextBlock Grid.Row="2" Margin="0,12,0,0" Text="{Binding StatusMessage}" Opacity="0.7" />
+
+    </Grid>
+
+</Window>

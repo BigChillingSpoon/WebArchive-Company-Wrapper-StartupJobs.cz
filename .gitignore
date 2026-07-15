@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+publish/
+
+# Rider / ReSharper
+.idea/
+*.DotSettings.user
+
+# VS
+.vs/
+
+# Claude Code local (machine-specific permissions, not shared config)
+.claude/settings.local.json
+
+# Local runtime data (the app stores its real DB under the OS data dir, not the repo,
+# but ignore stray SQLite files here in case one ever ends up in the working tree)
+*.db
+*.db-shm
+*.db-wal
